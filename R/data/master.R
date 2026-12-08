@@ -4,18 +4,23 @@
 
 box::use(R/config)
 for (.n in ls(config)) assign(.n, get(.n, envir = config), environment())
-box::use(R/core/helpers[ensure_pkgs, resolve_raw_dir, evs_dir, kegg_file, go_all_file])
+box::use(R/core/helpers[ensure_pkgs, resolve_raw_dir, evs_dir, kegg_file, go_all_file, canon_ct])
 
 #' @export
 run <- function(tissue, cc) {
   ensure_pkgs(c("openxlsx", "enrichR", "dplyr", "tidyr", "stringr",
                 "future", "future.apply", "progressr"),
               bioc = c("clusterProfiler", "AnnotationDbi", "org.Mm.eg.db"))
-  suppressMessages({
-    library(clusterProfiler); library(AnnotationDbi); library(org.Mm.eg.db)
-    library(dplyr); library(tidyr); library(stringr); library(openxlsx)
-    library(enrichR); library(future); library(future.apply); library(progressr)
-  })
+  box::use(
+    clusterProfiler[enrichKEGG, enrichGO],
+    AnnotationDbi[mapIds],
+    enrichR[enrichr],
+    stringr[str_extract, str_trim],
+    dplyr[`%>%`, bind_rows],
+    progressr[handlers, handler_txtprogressbar, with_progress, progressor],
+    openxlsx[read.xlsx, createWorkbook, addWorksheet, writeData, addFilter, freezePane, saveWorkbook],
+    stats[runif]
+  )
   handlers(handler_txtprogressbar())
   
   input_dir <- resolve_raw_dir(tissue, cc)
@@ -30,7 +35,7 @@ run <- function(tissue, cc) {
     symbols <- unique(symbols)
     uncached <- symbols[!vapply(symbols, exists, logical(1), envir = .entrez_cache, inherits = FALSE)]
     if (length(uncached) > 0) {
-      ids <- suppressMessages(mapIds(org.Mm.eg.db, keys = uncached, keytype = "SYMBOL",
+      ids <- suppressMessages(mapIds(org.Mm.eg.db::org.Mm.eg.db, keys = uncached, keytype = "SYMBOL",
                                      column = "ENTREZID", multiVals = "first"))
       for (sym in uncached) { val <- ids[[sym]]
       assign(sym, if (is.null(val) || is.na(val)) NA_character_ else val, envir = .entrez_cache) }
@@ -42,7 +47,7 @@ run <- function(tissue, cc) {
     is_entrez <- grepl("^[0-9]+$", all_ids); entrez_ids <- all_ids[is_entrez]
     uncached <- entrez_ids[!vapply(entrez_ids, exists, logical(1), envir = .symbol_cache, inherits = FALSE)]
     if (length(uncached) > 0) {
-      syms <- suppressMessages(mapIds(org.Mm.eg.db, keys = uncached, keytype = "ENTREZID",
+      syms <- suppressMessages(mapIds(org.Mm.eg.db::org.Mm.eg.db, keys = uncached, keytype = "ENTREZID",
                                       column = "SYMBOL", multiVals = "first"))
       for (id in uncached) { val <- syms[[id]]; assign(id, if (is.null(val) || is.na(val)) id else val, envir = .symbol_cache) }
     }
@@ -73,7 +78,7 @@ run <- function(tissue, cc) {
   run_go_ora <- function(genes, universe_genes, label) {
     if (length(genes) < 5) { message("  Мало генов для GO ORA: ", label); return(NULL) }
     jitter_pause()
-    with_retry(function() enrichGO(gene = genes, OrgDb = org.Mm.eg.db, keyType = "ENTREZID", ont = "ALL",
+    with_retry(function() enrichGO(gene = genes, OrgDb = org.Mm.eg.db::org.Mm.eg.db, keyType = "ENTREZID", ont = "ALL",
                                    universe = universe_genes, pvalueCutoff = 0.05, qvalueCutoff = 0.2,
                                    pAdjustMethod = "BH", readable = TRUE), label = paste("GO", label))
   }
@@ -161,19 +166,18 @@ run <- function(tissue, cc) {
   if (length(raw_files) == 0) stop("Нет .xlsx в ", input_dir)
   cat("[master]", tissue, TAG[[cc]], "- файлов:", length(raw_files), "\n")
   
-  plan(multisession, workers = N_WORKERS)
+  # последовательно (box + future multisession дают цикл в parent-цепочке окружений)
   with_progress({
     p <- progressor(along = raw_files)
-    results <- future_lapply(raw_files, function(fp) process_file(fp, p), future.seed = TRUE)
+    results <- lapply(raw_files, function(fp) process_file(fp, p))
   })
-  plan(sequential)
   
   master_kegg_list <- do.call(c, lapply(results, function(r) if (is.null(r)) list() else r$kegg))
   master_go_list   <- do.call(c, lapply(results, function(r) if (is.null(r)) list() else r$go))
   
   if (length(master_kegg_list) > 0) {
     master_kegg <- bind_rows(master_kegg_list) %>%
-      dplyr::mutate(Cell_Type_Clean = sub("^\\d+_vs_\\d+_", "", Cell_Type)) %>%
+      dplyr::mutate(Cell_Type_Clean = canon_ct(sub("^\\d+_vs_\\d+_", "", Cell_Type))) %>%
       dplyr::select(Cell_Type, Cell_Type_Clean, ID, Description, GeneRatio, GeneRatio_num,
                     BgRatio, pvalue, p.adjust, qvalue, Count, Direction, Genes)
     wb_kegg <- createWorkbook(); addWorksheet(wb_kegg, "KEGG_Master")
@@ -185,7 +189,7 @@ run <- function(tissue, cc) {
   
   if (length(master_go_list) > 0) {
     master_go <- bind_rows(master_go_list) %>%
-      dplyr::mutate(Cell_Type_Clean = sub("^\\d+_vs_\\d+_", "", Cell_Type)) %>%
+      dplyr::mutate(Cell_Type_Clean = canon_ct(sub("^\\d+_vs_\\d+_", "", Cell_Type))) %>%
       dplyr::select(Cell_Type, Cell_Type_Clean, ID, Description, ONTOLOGY, GeneRatio, GeneRatio_num,
                     BgRatio, pvalue, p.adjust, qvalue, Count, Direction, Genes)
     wb_go <- createWorkbook(); addWorksheet(wb_go, "GO_MP_Master")

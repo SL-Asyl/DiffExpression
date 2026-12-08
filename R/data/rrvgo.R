@@ -9,10 +9,15 @@ box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, go_all_file, go_filt_file])
 #' @export
 run <- function(tissue, cc) {
   ensure_pkgs(c("openxlsx", "dplyr"), bioc = c("rrvgo", "org.Mm.eg.db", "GO.db"))
-  suppressMessages({ library(openxlsx); library(dplyr); library(rrvgo) })
+  box::use(
+    openxlsx[createWorkbook, addWorksheet, writeData, setColWidths, addFilter, freezePane, saveWorkbook],
+    dplyr[`%>%`, filter, group_by, slice_min, pull, bind_rows],
+    rrvgo[calculateSimMatrix, reduceSimMatrix]
+  )
   
+  # Источник GO — ORA (master: *_MASTER_GO_ALL_CELL_TYPES.xlsx), онтологии BP/MF/CC (+MP).
   go_master <- read_xlsx_safe(go_all_file(tissue, cc))
-  cat("[rrvgo]", tissue, TAG[[cc]], "- GO строк:", nrow(go_master), "\n")
+  cat("[rrvgo]", tissue, TAG[[cc]], "- GO/MP строк (ORA):", nrow(go_master), "\n")
   
   go_ontologies <- c("BP", "MF", "CC")
   split_go_by_ontology <- function(go_data) {

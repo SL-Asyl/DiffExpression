@@ -11,7 +11,14 @@ box::use(R/core/celltypes[classify_cell_type, load_degs_classified, GROUP_ORDER]
 #' @export
 run <- function(tissue, cc) {
   ensure_pkgs(c("openxlsx", "pheatmap", "dplyr", "tidyr", "RColorBrewer"))
-  suppressMessages({ library(openxlsx); library(pheatmap); library(dplyr); library(tidyr); library(grDevices) })
+  box::use(
+    dplyr[`%>%`, n_distinct],
+    tidyr[pivot_wider],
+    pheatmap[pheatmap],
+    grDevices[png, dev.off, colorRampPalette],
+    stats[var],
+    utils[head]
+  )
   
   degs <- load_degs_classified(tissue, cc)
   heatmap_outdir <- file.path(evs_dir(tissue, cc), paste0(TAG[[cc]], " Heatmaps"))

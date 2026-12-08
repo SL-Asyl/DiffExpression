@@ -71,8 +71,8 @@ install.packages("box")          # один раз
 **Файлы в папке-выходе** (префикс = `<tag>`):
 
 | Файл | Создаёт | Потребляют |
-|------------------------|------------------------|------------------------|
-| `<tag>_ALL_CELL_TYPES_SIGNIFICANT_DEGs.xlsx` | `degs` | fig_volcano, fig_heatmap_deg, mod\_*, graphpad, common_genes |
+|----|----|----|
+| `<tag>_ALL_CELL_TYPES_SIGNIFICANT_DEGs.xlsx` | `degs` | fig_volcano, fig_heatmap_deg, mod\_\*, graphpad, common_genes |
 | `<tag>_MASTER_GO_ALL_CELL_TYPES.xlsx` | `master` | rrvgo, fig_bubble, mod\_\* |
 | `<tag>_MASTER_KEGG_ALL_CELL_TYPES.xlsx` | `master` | fig_bubble |
 | `<tag>_MASTER_GO_FILTERED.xlsx` | `rrvgo` | fig_bubble |
@@ -87,7 +87,7 @@ install.packages("box")          # один раз
 ## 5. Настройки (config.R)
 
 | Параметр | Назначение |
-|------------------------------------|------------------------------------|
+|----|----|
 | `BASE_DIR` | корень проекта (все EVS-папки внутри) |
 | `TISSUE`, `CONTRAST` | активный датасет для по-датасетных команд |
 | `PAIR` | пара контрастов для парных команд: `PAIR[1]`=FS у C57 (5v6), `PAIR[2]`=FS у k18 (9v10) |
@@ -199,7 +199,7 @@ install.packages("box")          # один раз
 ### Составные (meta)
 
 | Команда | Что делает |
-|------------------------------------|------------------------------------|
+|----|----|
 | `prep` | по каждому датасету из `DATASETS`: `degs` → `master` → `rrvgo` |
 | `figures` | по каждому датасету: `fig_bubble` → `fig_volcano` → `fig_heatmap_deg` |
 | `modules` | `mod_hpc` + `mod_pfc` (кластеризация + тепловые карты модулей) |
@@ -267,7 +267,7 @@ Rscript run.R <команда>
 ## 10. Частые проблемы
 
 | Симптом | Причина / решение |
-|------------------------------------|------------------------------------|
+|----|----|
 | `Не задана папка сырых данных для PFC_5v6` | не заполнен `RAW_DIRS["PFC_5v6"]` в config.R (или включи `RAW_CHOOSE_INTERACTIVE`) |
 | `fig_bubble` пропускает filtered-картинки | не сделан `rrvgo` (нет `MASTER_GO_FILTERED`) |
 | `master`/`gsea` падают с сетевой ошибкой | нужен интернет (KEGG/Enrichr); при обрывах помогает повтор — в `master` встроен retry |

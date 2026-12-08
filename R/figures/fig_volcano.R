@@ -10,7 +10,13 @@ box::use(R/core/celltypes[load_degs_classified, GROUP_ORDER])
 #' @export
 run <- function(tissue, cc) {
   ensure_pkgs(c("openxlsx", "ggplot2", "ggrepel", "dplyr"))
-  suppressMessages({ library(openxlsx); library(ggplot2); library(ggrepel); library(dplyr) })
+  box::use(
+    ggplot2[ggplot, aes, geom_point, scale_color_manual, geom_vline, geom_hline,
+            labs, coord_cartesian, theme_bw, theme, element_text, element_line, ggsave],
+    ggrepel[geom_text_repel],
+    dplyr[`%>%`, desc],
+    utils[head]
+  )
   
   degs <- load_degs_classified(tissue, cc)
   volcano_outdir <- file.path(evs_dir(tissue, cc), paste0(TAG[[cc]], " VolcanoPlots"))

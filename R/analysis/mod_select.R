@@ -20,6 +20,7 @@
 box::use(R/config)
 for (.n in ls(config)) assign(.n, get(.n, envir = config), environment())
 box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, gene_median_file, deg_file, go_all_file])
+box::use(stats[setNames, hclust, as.dist, cutree], utils[head])
 
 # медианы log2FC по контрастам тепловой карты (MOD_CONTRASTS)
 .med <- function(tissue)
@@ -29,9 +30,12 @@ box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, gene_median_file, deg_file,
 .term_genes <- function(tissue, ccs, sig) {
   tg <- list(); tp <- list(); td <- c()
   for (cc in ccs) {
-    go <- read_xlsx_safe(go_all_file(tissue, cc)); go <- go[!is.na(go$ONTOLOGY) & go$ONTOLOGY == "BP", ]
+    # GO:BP берём из ORA (master); гены термина = колонка Genes (все гены-хиты термина).
+    go <- read_xlsx_safe(go_all_file(tissue, cc))
+    if ("ONTOLOGY" %in% names(go)) go <- go[go$ONTOLOGY == "BP", ]
+    gcol <- if ("Genes" %in% names(go)) "Genes" else "core_enrichment"
     for (i in seq_len(nrow(go))) {
-      gid <- go$ID[i]; g <- intersect(unlist(strsplit(as.character(go$Genes[i]), "[/,; ]+")), sig)
+      gid <- go$ID[i]; g <- intersect(unlist(strsplit(as.character(go[[gcol]][i]), "[/,; ]+")), sig)
       if (!length(g)) next
       tg[[gid]] <- union(tg[[gid]], g)
       tp[[gid]] <- min(c(tp[[gid]], as.numeric(go$p.adjust[i]))); td[gid] <- go$Description[i]

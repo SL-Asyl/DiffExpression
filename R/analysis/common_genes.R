@@ -10,7 +10,11 @@ box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, deg_file])
 #' @export
 run <- function() {
   ensure_pkgs(c("readxl", "openxlsx", "dplyr", "tidyr"))
-  suppressMessages({ library(readxl); library(openxlsx); library(dplyr); library(tidyr) })
+  box::use(
+    dplyr[`%>%`, filter, group_by, summarise, pull],
+    tidyr[pivot_wider],
+    stats[median, cor.test]
+  )
   ccA <- PAIR[1]; ccB <- PAIR[2]; tag_A <- ccA; tag_B <- ccB
   out_xlsx <- file.path(BASE_DIR, "common_genes_wide_log2FC.xlsx")
   cat("[common_genes] HPC:", TAG[[ccA]], "vs", TAG[[ccB]], "| scope =", CG_SCOPE, "\n")

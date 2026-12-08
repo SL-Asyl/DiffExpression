@@ -9,7 +9,8 @@ box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, deg_file])
 
 #' @export
 run <- function() {
-  ensure_pkgs(c("readxl", "openxlsx")); suppressMessages({ library(readxl); library(openxlsx) })
+  ensure_pkgs(c("readxl", "openxlsx"))
+  box::use(stats[binom.test, cor.test, median], utils[write.csv])
   ccA <- PAIR[1]; ccB <- PAIR[2]
   out_dir <- file.path(BASE_DIR, "Prism_interaction"); dir.create(out_dir, showWarnings = FALSE, recursive = TRUE)
   cat("[graphpad] HPC:", TAG[[ccA]], "(C57) vs", TAG[[ccB]], "(k18)\n")

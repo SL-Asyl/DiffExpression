@@ -11,7 +11,12 @@ box::use(R/core/helpers[ensure_pkgs, read_xlsx_safe, evs_dir])
 #' @export
 run <- function(tissue, cc) {
   ensure_pkgs(c("openxlsx", "dplyr", "ggplot2"))
-  suppressMessages({ library(openxlsx); library(dplyr); library(ggplot2) })
+  box::use(
+    dplyr[`%>%`, filter, arrange, group_by, slice_min, ungroup],
+    ggplot2[ggplot, aes, geom_point, scale_size_continuous, scale_color_gradient,
+            scale_y_discrete, labs, theme_bw, theme, element_text, ggsave],
+    utils[head]
+  )
   
   folder <- evs_dir(tissue, cc)
   plots_dir <- file.path(folder, "EnrichmentPlots")

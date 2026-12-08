@@ -4,12 +4,16 @@
 
 box::use(R/config)
 for (.n in ls(config)) assign(.n, get(.n, envir = config), environment())
-box::use(R/core/helpers[ensure_pkgs, resolve_raw_dir, evs_dir, deg_file])
+box::use(R/core/helpers[ensure_pkgs, resolve_raw_dir, evs_dir, deg_file, canon_ct])
 
 #' @export
 run <- function(tissue, cc) {
-  ensure_pkgs(c("openxlsx", "future.apply", "dplyr"))
-  suppressMessages({ library(openxlsx); library(future.apply); library(dplyr) })
+  ensure_pkgs(c("openxlsx", "dplyr"))
+  box::use(
+    openxlsx[read.xlsx, createWorkbook, addWorksheet, writeData, setColWidths, addFilter, saveWorkbook],
+    dplyr[bind_rows],
+    stats[complete.cases]
+  )
   
   input_dir <- resolve_raw_dir(tissue, cc)
   outdir    <- evs_dir(tissue, cc)
@@ -22,6 +26,7 @@ run <- function(tissue, cc) {
   process_file <- function(file_path) {
     cell_type <- sub("\\.xlsx$", "", basename(file_path))
     cell_type <- sub("^\\d+_vs_\\d+_", "", cell_type)
+    cell_type <- canon_ct(cell_type)
     tb_raw <- tryCatch(read.xlsx(file_path), error = function(e) NULL)
     if (is.null(tb_raw)) return(NULL)
     tb <- data.frame(gene = tb_raw$names, log2FoldChange = tb_raw$logfoldchanges,
@@ -37,9 +42,8 @@ run <- function(tissue, cc) {
     tb
   }
   
-  plan(multisession, workers = max(1, parallel::detectCores() - 1))
-  res <- future_lapply(files, process_file)
-  plan(sequential)
+  # последовательно (box + future multisession дают цикл в parent-цепочке окружений)
+  res <- lapply(files, process_file)
   res <- Filter(Negate(is.null), res)
   
   if (length(res) == 0) { cat("  Значимых генов не обнаружено.\n"); return(invisible()) }

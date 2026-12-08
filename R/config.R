@@ -6,7 +6,7 @@
 
 # --- корень с папками-выходами (EVS / HPC_*) ---
 # TODO: укажите путь к корневой папке с выходными данными пайплайна.
-BASE_DIR <- ""   # напр. "D:/DiffExpression_output"
+BASE_DIR <- "C:/Users/ES/Desktop/NewTypes/Out"   # напр. "D:/DiffExpression_output"
 
 # --- активный датасет (для по-датасетных команд) ---
 TISSUE   <- "PFC"          # "HPC" | "PFC"
@@ -28,7 +28,9 @@ PD  <- c('5v6' = 'PFC 5 vs 6 EVS',  '5v9' = 'PFC 5 vs 9 EVS',
          '9v10' = 'PFC 9 vs 10 EVS', '6v10' = 'PFC 6 vs 10 EVS')
 
 # --- датасеты для meta-команд (цикл) ---
-CONTRASTS4 <- c('5v6', '5v9', '9v10', '6v10')
+#   6v10 исключено: нет сырых данных и это вырожденный контраст
+#   (6v10 = 5v9 + 9v10 − 5v6). Чтобы вернуть — допишите '6v10' и папки в RAW_DIRS.
+CONTRASTS4 <- c('5v6', '5v9', '9v10')
 DATASETS   <- c(paste0("HPC_", CONTRASTS4), paste0("PFC_", CONTRASTS4))
 
 # --- ПАПКИ С СЫРЫМИ ТАБЛИЦАМИ ДЭ ПО ТИПАМ КЛЕТОК (вход для degs / master / gsea) ---
@@ -37,11 +39,31 @@ DATASETS   <- c(paste0("HPC_", CONTRASTS4), paste0("PFC_", CONTRASTS4))
 #   RAW_CHOOSE_INTERACTIVE <- TRUE, чтобы выбирать папку окном при запуске.
 RAW_CHOOSE_INTERACTIVE <- FALSE
 RAW_DIRS <- c(
-  # укажите пути к папкам сырых таблиц, напр.:
-  # "PFC_5v6"  = "path/to/raw/PFC 5 vs 6",
-  # "HPC_5v6"  = "path/to/raw/HPC 5 vs 6",
-  # "PFC_9v10" = "path/to/raw/PFC 9 vs 10",
-  # "HPC_9v10" = "path/to/raw/HPC 9 vs 10"
+  "PFC_5v6"  = "C:/Users/ES/Desktop/NewTypes/PFC/5vs6",
+  "PFC_5v9"  = "C:/Users/ES/Desktop/NewTypes/PFC/5vs9",
+  "PFC_9v10" = "C:/Users/ES/Desktop/NewTypes/PFC/9vs10",
+  "HPC_5v6"  = "C:/Users/ES/Desktop/NewTypes/HPC/5vs6",
+  "HPC_5v9"  = "C:/Users/ES/Desktop/NewTypes/HPC/5vs9",
+  "HPC_9v10" = "C:/Users/ES/Desktop/NewTypes/HPC/9vs10"
+)
+
+# --- приведение имён типов клеток к единому виду ---
+#   Некоторые папки (PFC/9vs10) используют укороченные имена без класса
+#   (Glut/Gaba/NN). Здесь: укороченное имя -> каноническое (как в 5v6/5v9 и в статье),
+#   чтобы метки Cell_Type совпадали во всех контрастах. HPC уже единообразен.
+CT_CANON <- c(
+  "Astro_TE_NN" = "Astro-TE_NN",
+  "L2_3_IT_CTX" = "L2_3_IT_CTX_Glut",
+  "L4_5_IT_CTX" = "L4_5_IT_CTX_Glut",
+  "L5_ET_CTX"   = "L5_ET_CTX_Glut",
+  "L5_IT_CTX"   = "L5_IT_CTX_Glut",
+  "L5_NP_CTX"   = "L5_NP_CTX_Glut",
+  "L6_CT_CTX"   = "L6_CT_CTX_Glut",
+  "L6_IT_CTX"   = "L6_IT_CTX_Glut",
+  "Oligo"       = "Oligo_NN",
+  "OPC"         = "OPC_NN",
+  "Pvalb"       = "Pvalb_Gaba",
+  "Sst"         = "Sst_Gaba"
 )
 
 # --- параметры master (ORA) ---
@@ -55,6 +77,14 @@ JITTER_RANGE_SEC <- c(0.5, 2)
 SIM_THRESHOLD <- 0.7
 SIM_METHOD    <- "Rel"
 ORGANISM_DB   <- "org.Mm.eg.db"
+
+# --- параметры GSEA (основной слой обогащения; заменяет ORA) ---
+#   Конвейер по умолчанию (prep/all) теперь считает обогащение через GSEA
+#   (gseGO BP + gseKEGG); rrvgo и модули берут GO:BP из GSEA, а не из ORA.
+#   Команда `master` (ORA) остаётся доступной, но в стандартный поток не входит.
+GSEA_MIN_SIZE <- 10      # minGSSize: отбросить слишком мелкие наборы генов
+GSEA_MAX_SIZE <- 500     # maxGSSize: отбросить слишком крупные/общие наборы
+GSEA_PCUT     <- 0.25    # порог p.adjust в gseGO/gseKEGG
 
 # --- параметры fig_bubble ---
 BUBBLE_TOP_N    <- 10

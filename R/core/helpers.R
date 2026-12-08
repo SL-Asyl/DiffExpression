@@ -10,13 +10,25 @@ for (.n in ls(config)) assign(.n, get(.n, envir = config), environment())
 
 #' @export
 ensure_pkgs <- function(cran = character(0), bioc = character(0)) {
-  miss_cran <- cran[!(cran %in% rownames(installed.packages()))]
-  if (length(miss_cran)) install.packages(miss_cran)
+  miss_cran <- cran[!(cran %in% rownames(utils::installed.packages()))]
+  if (length(miss_cran)) utils::install.packages(miss_cran)
   if (length(bioc)) {
-    if (!requireNamespace("BiocManager", quietly = TRUE)) install.packages("BiocManager")
-    miss_bioc <- bioc[!(bioc %in% rownames(installed.packages()))]
+    if (!requireNamespace("BiocManager", quietly = TRUE)) utils::install.packages("BiocManager")
+    miss_bioc <- bioc[!(bioc %in% rownames(utils::installed.packages()))]
     if (length(miss_bioc)) BiocManager::install(miss_bioc, ask = FALSE, update = FALSE)
   }
+}
+
+#' @export
+canon_ct <- function(x) {
+  # Приводит метку типа клетки к каноническому виду по таблице CT_CANON
+  # (см. config.R). Неизвестные имена возвращаются как есть.
+  x <- as.character(x)
+  if (exists("CT_CANON", inherits = TRUE) && length(CT_CANON)) {
+    hit <- unname(CT_CANON[x])
+    x[!is.na(hit)] <- hit[!is.na(hit)]
+  }
+  x
 }
 
 #' @export
@@ -35,7 +47,7 @@ gene_median_file <- function(path) {
   lfc <- suppressWarnings(as.numeric(sub(",", ".", trimws(as.character(d$log2FoldChange)))))
   g   <- as.character(d$gene)
   ok  <- !is.na(lfc) & !is.na(g) & nzchar(g)
-  tapply(lfc[ok], g[ok], median)
+  tapply(lfc[ok], g[ok], stats::median)
 }
 
 #' @export
